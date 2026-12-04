@@ -124,7 +124,7 @@ export function createRequest(config, task) {
     const body = { name: task.name };
     if (task.notes) body.description = task.notes;
     if (task.date) {
-      // A day without a time: ClickUp keeps an instant; the start of the day there.
+      // A day without a time: ClickUp keeps it at 04:00 local (as its own app does).
       body.due_date = zonedToInstant(task.date, '04:00', config.timeZone);
       body.due_date_time = false;
     }
@@ -160,8 +160,13 @@ function clickupTask(raw, timeZone) {
   const at = Number(due);
   const base = { id: raw.id, name: cleanText(raw.name), url: urlOf('clickup', raw.url) };
   const date = localParts(at, timeZone).date;
-  // A due without a time (due_date_time false) is a day; else an instant.
-  return raw.due_date_time === false ? { ...base, date } : { ...base, at, date };
+  // ClickUp answers no flag for a due without a time (`due_date_time` exists
+  // only in the request of a creation): it keeps such a day at 04:00 in the
+  // time zone of the user who set it (developer.clickup.com/docs/general-time).
+  // So a due exactly at 04:00:00.000 of its day in the time zone of the
+  // configuration is read as a day; anything else as an instant.
+  const dayOnly = at === zonedToInstant(date, '04:00', timeZone);
+  return dayOnly ? { ...base, date } : { ...base, at, date };
 }
 
 function linearTask(raw) {

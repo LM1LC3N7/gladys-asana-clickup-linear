@@ -46,13 +46,17 @@ export function dueText(task, timeZone) {
 
 /**
  * The events whose moment is reached at `wall`: `[{ key, trigger, at, task }]`,
- * oldest first. `fresh`: false for those older than 2 hours (never fired,
- * only remembered).
+ * oldest first. `fresh`: false for those older than 2 hours, and for those
+ * of a task new since the previous reading (`since`, its wall time) whose
+ * moment came before it (never fired, only remembered).
  */
 export function reachedEvents(tasks, wall, { timeZone, dueHour }) {
   const out = [];
   for (const task of tasks) {
     const stamp = task.at ?? task.date;
+    // A task first seen by a later reading, whose moment had passed by the
+    // reading before (it was not there then): learnt, never fired.
+    const late = (at) => task.since !== undefined && at <= task.since;
     for (const [trigger, at] of [
       [SCENE_TRIGGERS.DUE, dueAt(task, timeZone, dueHour)],
       [SCENE_TRIGGERS.OVERDUE, overdueAt(task, timeZone)],
@@ -62,7 +66,7 @@ export function reachedEvents(tasks, wall, { timeZone, dueHour }) {
         key: `${trigger}|${task.id}|${stamp}`,
         trigger,
         at,
-        fresh: wall - at <= MAX_EVENT_AGE,
+        fresh: wall - at <= MAX_EVENT_AGE && !late(at),
         task,
       });
     }

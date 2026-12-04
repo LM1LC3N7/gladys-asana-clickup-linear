@@ -63,7 +63,21 @@ export function zonedToInstant(date, time, timeZone) {
   // Two passes: the offset at the guessed instant, then at the corrected one
   // (a DST change between them moves the answer by an hour).
   const guess = wall - offsetAt(wall, timeZone);
-  return wall - offsetAt(guess, timeZone);
+  const instant = wall - offsetAt(guess, timeZone);
+  if (instant + offsetAt(instant, timeZone) === wall) return instant;
+  // A wall time that does not exist (inside a spring-forward gap: midnight
+  // in Havana or Beirut): the first instant after the gap, never one before.
+  const sides = [guess - 6 * 3_600_000, guess + 6 * 3_600_000].map(
+    (at) => wall - offsetAt(at, timeZone),
+  );
+  let lo = Math.min(...sides);
+  let hi = Math.max(...sides);
+  while (hi - lo > 1000) {
+    const mid = Math.floor((lo + hi) / 2000) * 1000;
+    if (mid + offsetAt(mid, timeZone) >= wall) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /** An instant as the wall date and time of a zone: { date: '2026-10-14', time: '19:00' }. */

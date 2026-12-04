@@ -216,3 +216,48 @@ test('calendar: due_hour across a DST change (Paris, 2026-03-29)', () => {
     Date.parse('2026-10-25T08:00:00Z'),
   );
 });
+
+test('providers: a ClickUp due at 04:00 local of its day is a day; any other instant keeps its time', () => {
+  const clickup = normalizeConfig(CLICKUP);
+  const at = (iso) => String(Date.parse(iso));
+  const out = readPage(clickup, {
+    tasks: [
+      { id: 'a', status: { type: 'open' }, due_date: at('2026-12-04T03:00:00.000Z') },
+      { id: 'b', status: { type: 'open' }, due_date: at('2026-12-04T03:01:00.000Z') },
+      { id: 'c', status: { type: 'open' }, due_date: at('2026-12-04T09:00:00.000Z') },
+      { id: 'd', status: { type: 'open' }, due_date: at('2026-07-04T02:00:00.000Z') },
+    ],
+    last_page: true,
+  });
+  assert.deepEqual(
+    out.tasks.map((t) => [t.id, t.date, t.at === undefined]),
+    [
+      ['a', '2026-12-04', true],
+      ['b', '2026-12-04', false],
+      ['c', '2026-12-04', false],
+      ['d', '2026-07-04', true],
+    ],
+  );
+});
+
+test('calendar: a midnight that does not exist starts the day at the end of the gap', () => {
+  // Havana, 2026-03-08: 00:00 -> 01:00 (05:00 UTC). Beirut, 2026-03-29: 00:00 -> 01:00 (22:00 UTC).
+  assert.equal(
+    zonedToInstant('2026-03-08', '00:00', 'America/Havana'),
+    Date.parse('2026-03-08T05:00:00Z'),
+  );
+  assert.equal(
+    zonedToInstant('2026-03-29', '00:00', 'Asia/Beirut'),
+    Date.parse('2026-03-28T22:00:00Z'),
+  );
+  const task = { id: '1', name: 'x', date: '2026-03-07' };
+  // 23:30 on the 7th in Havana: still due today, not overdue an hour early.
+  assert.deepEqual(classify([task], Date.parse('2026-03-08T04:30:00Z'), 'America/Havana'), {
+    dueToday: 1,
+    overdue: 0,
+  });
+  assert.deepEqual(classify([task], Date.parse('2026-03-08T05:00:00Z'), 'America/Havana'), {
+    dueToday: 0,
+    overdue: 1,
+  });
+});

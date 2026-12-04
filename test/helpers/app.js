@@ -9,6 +9,7 @@ import { App } from '../../src/app.js';
 import { PROVIDERS } from '../../src/constants.js';
 import { registerHandlers } from '../../src/handlers.js';
 import { createMemoryStore } from '../../src/store.js';
+import { zonedToInstant } from '../../src/time.js';
 import { testClock } from './clock.js';
 
 export const SECOND = 1000;
@@ -62,13 +63,14 @@ export function asanaTask(t) {
   };
 }
 export function clickupTask(t) {
-  const at = t.at ? Date.parse(t.at) : Date.parse(`${t.date}T03:00:00Z`);
+  // Get Tasks answers `due_date` only (a string of ms, no `due_date_time`); a
+  // day without a time is kept at 04:00 in the user's time zone (Paris here).
+  const at = t.at ? Date.parse(t.at) : t.date ? zonedToInstant(t.date, '04:00', 'Europe/Paris') : 0;
   return {
     id: t.id,
     name: t.name,
     status: { status: 'to do', type: 'open' },
     due_date: t.date || t.at ? String(at) : null,
-    due_date_time: !!t.at,
     url: `https://app.clickup.com/t/${t.id}`,
   };
 }

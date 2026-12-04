@@ -16,10 +16,18 @@ Vous choisissez UN fournisseur et UNE cible chez lui : un projet Asana, une list
 - **Déclencheur « Tâche en retard »** : une tâche ouverte a dépassé son heure d'échéance, ou son jour
   d'échéance (dès le minuit suivant). Pour une tâche avec heure, les deux déclencheurs partent à
   cette heure-là.
-- Chaque déclencheur part une fois par tâche et par échéance. Variables : `name`, `due`, `all_day`,
-  `url`, `provider`. Après l'installation ou un changement de cible, la première lecture apprend
-  seulement les tâches (rien ne part) ; un événement de plus de 2 heures (intégration arrêtée) ne
-  part pas.
+- Chaque déclencheur part une fois par tâche et par échéance, redémarrage compris : un événement est
+  écrit dans `/data` avant de partir, donc tant que `/data` ne peut être écrit ou lu, aucun
+  déclencheur ne part. Variables : `name`, `due`, `all_day`, `url`, `provider`. Après l'installation
+  ou un changement de cible, la première lecture apprend seulement les tâches (rien ne part) ; un
+  événement de plus de 2 heures (intégration arrêtée) ne part pas. Une tâche apparue après son
+  propre moment (par exemple une tâche du jour créée par une scène après l'heure de « Tâche à
+  échéance ») ne déclenche pas ce moment-là : seulement les suivants.
+- **ClickUp** : son API ne signale pas une échéance sans heure ; ClickUp garde un tel jour à 04:00
+  dans le fuseau de l'utilisateur qui l'a posé. Une échéance ClickUp tombant exactement à 04:00 dans
+  le fuseau de la configuration est donc lue comme un jour sans heure, toute autre comme une heure :
+  une vraie échéance à 04:00 compte comme un jour, et un jour posé par un utilisateur d'un autre
+  fuseau compte comme une heure.
 - **Action de scène « Créer une tâche »** : un nom (500 caractères au plus), des notes (facultatif,
   5000 au plus), une échéance (facultatif : `AAAA-MM-JJ`, ou un nombre de jours à partir
   d'aujourd'hui, de 0 à 365). La tâche va dans la cible de la configuration et nulle part ailleurs.
@@ -44,7 +52,8 @@ Vous choisissez UN fournisseur et UNE cible chez lui : un projet Asana, une list
 ## Limites et sécurité
 
 - **Plafond** : les tâches créées sur 24 heures glissantes, gardées dans `/data` d'un redémarrage à
-  l'autre. Tant que `/data` ne peut être lu ou écrit, 2 tâches par 24 heures au plus.
+  l'autre. Tant que `/data` ne peut être lu ou écrit, 2 tâches par 24 heures au plus, comptées en
+  mémoire seulement : chaque redémarrage les rend.
 - **Pas de second essai** : une création sans réponse claire (délai dépassé, connexion coupée, 429,
   5xx, réponse inattendue) a pu être faite : elle compte, et n'est pas refaite, pour ne jamais créer
   deux tâches. Vérifiez la cible.
@@ -54,7 +63,9 @@ Vous choisissez UN fournisseur et UNE cible chez lui : un projet Asana, une list
   création avec ce jeton, redémarrage compris, jusqu'à ce que vous en saisissiez un autre ou que
   « Tester le compte » l'accepte. Un 401 sur les tâches alors que le compte répond signifie « pas
   d'accès à la cible » : les lectures continuent, espacées (jusqu'à une heure).
-- Plus de 1000 tâches ouvertes avec échéance dans la cible : les compteurs ne sont pas publiés.
+- Plus de 1000 tâches listées dans la cible (Asana : toutes ses tâches ouvertes, avec ou sans
+  échéance ; ClickUp et Linear : les tâches ouvertes dues jusqu'à aujourd'hui) : les compteurs ne
+  sont pas publiés.
 - Le jeton n'est écrit ni dans les journaux, ni dans le statut, ni dans `/data`.
 
 ## Limites de débit

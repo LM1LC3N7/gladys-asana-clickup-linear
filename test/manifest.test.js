@@ -94,7 +94,8 @@ test('one version everywhere, semver, never pinned', () => {
   );
   assert.match(manifest.gladys_version, /^>=\d+\.\d+\.\d+$/, 'a range, never one version');
   assert.equal(pkg.scripts.test, 'node --test --test-timeout=60000');
-  assert.equal(pkg.dependencies['@gladysassistant/integration-sdk'], '^0.16.1');
+  // The SDK range is read, never pinned here: Dependabot moves it.
+  assert.match(pkg.dependencies['@gladysassistant/integration-sdk'], /^\^\d+\.\d+\.\d+$/);
 });
 
 test('every text is bilingual, and the words the rules forbid are absent', () => {

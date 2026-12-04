@@ -5,8 +5,9 @@
 - [ ] Test with real Asana, ClickUp and Linear accounts: the counters, both
       triggers (a task with a time, a day-only task), a creation with and
       without a due date, a 401 with a revoked token, a target without access.
-- [ ] ClickUp: check on a real list that a day-only due comes back with
-      `due_date_time: false` (else it is read as an instant: see Decisions).
+- [ ] ClickUp: check on a real list that a day-only due comes back at 04:00
+      local of the user who set it (developer.clickup.com/docs/general-time;
+      Get Tasks has no `due_date_time`: see Decisions).
 - [ ] Linear: check the scalar name `TimelessDate` and the `issues` filter on
       the live schema (introspection needs a key).
 - [ ] Test on a real Gladys 5.1+: install, status, the device, the triggers and
@@ -40,13 +41,22 @@
   saved in /data before the request; a restart waits for the rest of the
   interval; an unreadable /data waits a whole interval.
 - Days: in the time zone of the configuration (IANA, Europe/Paris by
-  default); Gladys gives none to integrations. ClickUp keeps an instant: a due
-  is a day only when the task says `due_date_time: false`; a creation with a
-  day sends 04:00 local and `due_date_time: false`. Linear dues are days.
+  default); Gladys gives none to integrations. ClickUp keeps an instant and
+  answers no flag (`due_date_time` exists only in a creation): it keeps a day
+  without a time at 04:00 in its user's time zone, so a due exactly at 04:00
+  in the time zone of the configuration is read as a day (a real 04:00 due is
+  a day too; a day set from another time zone is an instant: in the docs). A
+  creation with a day sends 04:00 local and `due_date_time: false`. Linear
+  dues are days. A midnight that does not exist (Havana, Beirut) starts the
+  day at the end of the gap.
 - Overdue: a due time passed, or from the midnight after a day-only due. For a
   task with a time, "due" and "overdue" fire at the same moment.
 - Events: fired once per task and due (salted 12-hex fingerprints in /data,
-  1000 kept); the first reading of a target with no record learns silently; a
+  1000 kept), published only after the save that keeps them succeeded (a
+  failing or unreadable /data fires nothing); the first reading of a target
+  with no record learns silently; a task new since the previous reading does
+  not fire a moment that came before that reading (no scene loop on a task
+  created after due_hour); a
   moment older than 2 hours is remembered, never fired; 20 per check at most;
   only from a reading at most two intervals old (2 h at most).
 - Refusal: a 401 on the tasks or a creation is confirmed by the account route;
@@ -54,7 +64,10 @@
   success there means "no access to the target" (doubled spacing up to 1 h,
   never a refusal). ClickUp answers 401 for a team not authorized. A 401 of
   the test button alone marks nothing. A new token is always tried (compared
-  in memory during the run).
+  in memory during the run). A 401 the account does not confirm: "not read",
+  spacing doubled (1 h at most); a 429 or 5xx of the account pauses as on any
+  route. stop() cuts the reading in flight (never a creation) and no longer
+  waits for a save that hangs.
 - "May have been done": timeout, cut, 429 (lot 27 lesson), 5xx, any 4xx but
   400/401/403/404, an unreadable 2xx, a Linear `success: false` or an unknown
   GraphQL error code. Counted, never tried again. Linear GraphQL errors

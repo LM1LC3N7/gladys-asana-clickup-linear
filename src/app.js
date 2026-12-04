@@ -175,12 +175,15 @@ export class App {
     this.generation = 0;
     this.lastStatus = undefined;
     this.statusJob = Promise.resolve();
+    /** Aborted by stop(): the reading in flight and a save that hangs. */
+    this.halt = new AbortController();
   }
 
   // --- Life cycle ---------------------------------------------------------------
 
   async start() {
     this.running = true;
+    this.halt = new AbortController();
     const gen = (this.generation += 1);
     this.loadState();
     this.tickTimer = this.timers.setInterval(() => this.tick(), DUE_TICK);
@@ -205,6 +208,9 @@ export class App {
     }
     if (this.tickTimer) this.timers.clearInterval(this.tickTimer);
     this.tickTimer = undefined;
+    // The reading in flight is cut (a creation in flight is not: its outcome
+    // must be known), and a save that hangs is no longer waited for.
+    this.halt.abort();
     await this.idle();
   }
 
@@ -469,13 +475,19 @@ export class App {
     if (this.dataState !== 'ok' && this.dataState !== 'missing') return false;
     if (!this.salt) this.salt = this.random(16);
     let timer;
+    let onHalt;
+    const { signal } = this.halt;
     const late = new Promise((resolve) => {
       timer = this.timers.setTimeout(() => resolve('timeout'), SAVE_TIMEOUT);
+      onHalt = () => resolve('stopped');
+      if (signal.aborted) onHalt();
+      else signal.addEventListener('abort', onHalt, { once: true });
     });
     try {
       const job = this.store.save(this.snapshot()).then(() => 'ok');
       job.catch(() => {});
       const outcome = await Promise.race([job, late]);
+      if (outcome === 'stopped') return false;
       if (outcome !== 'ok') this.logger.warn('/data not saved in time');
       else if (this.dataState === 'missing') this.dataState = 'ok';
       this.noteSave(outcome === 'ok');
@@ -486,6 +498,7 @@ export class App {
       return false;
     } finally {
       this.timers.clearTimeout(timer);
+      signal.removeEventListener('abort', onHalt);
     }
   }
 
@@ -565,7 +578,10 @@ export class App {
     });
   }
 
-  /** A request to the provider of `config`, bounded by `deadline` (monotonic). */
+  /**
+   * A request to the provider of `config`, bounded by `deadline` (monotonic).
+   * A reading is cut by stop(); a creation (`write`) is not.
+   */
   call(config, req, { deadline, write = false, limit } = {}) {
     const left = deadline - this.monotonic();
     if (left < 500) return Promise.reject(new ApiError('timeout', { sent: 'no' }));
@@ -574,6 +590,7 @@ export class App {
       write,
       limit,
       timeout: Math.min(HTTP_TIMEOUT, left),
+      signal: write ? undefined : this.halt.signal,
       fetchImpl: this.fetchImpl,
       now: this.now,
     });
@@ -583,7 +600,8 @@ export class App {
    * A 401 on the tasks or a creation: the token itself, or only the target?
    * The account answers: its own 401 confirms the refusal ('refused'), a
    * success says the target is not allowed ('forbidden'), anything else
-   * proves nothing (undefined).
+   * proves nothing (undefined); a 429 or a 5xx of the account pauses, as on
+   * any route.
    */
   async confirmRefusal(config, deadline) {
     if (deadline - this.monotonic() < 1_000) return undefined;
@@ -592,7 +610,9 @@ export class App {
       return 'forbidden';
     } catch (err) {
       if (!(err instanceof ApiError)) throw err;
-      return err.code === 'refused' ? 'refused' : undefined;
+      if (err.code === 'refused') return 'refused';
+      await this.onFailure(err, config, deadline);
+      return undefined;
     }
   }
 
@@ -689,6 +709,7 @@ export class App {
       this.spacing = 1;
       this.pause.streak = 0;
       this.lastIssue = undefined;
+      this.markNew(tasks, config);
       this.cache = {
         tasks,
         mono: this.monotonic(),
@@ -707,7 +728,11 @@ export class App {
         `Reading of ${PROVIDERS[config.provider].name} failed: ${err.code}${err.status ? ` (${err.status})` : ''}`,
       );
       const verdict = await this.onFailure(err, config, deadline);
-      if (verdict === 'forbidden' || err.code === 'forbidden' || err.code === 'not_found') {
+      if (err.code === 'refused' && verdict === undefined) {
+        // A 401 the account did not confirm: not read, spaced like a refused target.
+        this.lastIssue = { code: 'read_failed', why: 'refused' };
+        this.spacing = Math.min(this.spacing * 2, 64);
+      } else if (verdict === 'forbidden' || err.code === 'forbidden' || err.code === 'not_found') {
         this.lastIssue = { code: err.code === 'not_found' ? 'not_found' : 'forbidden' };
         this.spacing = Math.min(this.spacing * 2, 64);
       } else if (err.code === 'too_many') {
@@ -745,6 +770,21 @@ export class App {
       cursor = out.next;
     }
     throw new ApiError('too_many');
+  }
+
+  /**
+   * `since` on each task: undefined when it was there at the first reading of
+   * the target in this run (the 2-hour rule decides), else the wall time of
+   * the reading before the one that first saw it (a moment before it is not
+   * fired: the task was created after its own due, e.g. by a scene).
+   */
+  markNew(tasks, config) {
+    const prev = this.cache?.source === sourceOf(config) ? this.cache : undefined;
+    const keyOf = (t) => `${t.id}|${t.at ?? t.date}`;
+    const known = new Map(prev ? prev.tasks.map((t) => [keyOf(t), t.since]) : []);
+    for (const task of tasks) {
+      task.since = known.has(keyOf(task)) ? known.get(keyOf(task)) : prev?.wall;
+    }
   }
 
   /** The last reading, when recent enough to publish from: two intervals, 2 hours at most. */
@@ -851,21 +891,32 @@ export class App {
    * The events reached since the last check, from a fresh reading: fired
    * once, oldest first, 20 per check at most (the rest at the next minute);
    * older than 2 hours, remembered without firing. A target this run knows
-   * nothing about is learnt first, without firing.
+   * nothing about is learnt first, without firing. An event is published
+   * only once /data keeps it: a save that fails (or an unreadable /data)
+   * publishes nothing, so that a restart never fires it a second time.
    */
   checkEvents() {
+    if (!this.running) return;
+    const gen = this.generation;
+    this.eventJob = this.eventJob
+      .then(() => this.runEvents(gen))
+      .catch((err) => this.logger.warn(`Events not checked: ${err?.message ?? err}`));
+  }
+
+  async runEvents(gen) {
     const cache = this.freshCache();
-    if (!cache || !this.running) return;
+    if (!cache || !this.running || gen !== this.generation) return;
     const config = this.config;
     if (!this.salt) this.salt = this.random(16);
     const source = sourceOf(config);
     const sourceMark = mark(this.salt, `src:${source}`, 8);
     const learn = this.knownSource !== source && this.storedSource !== sourceMark;
+    // A target learnt is written too: a restart must not learn it again.
+    let changed = this.storedSource !== sourceMark;
     this.knownSource = source;
     this.storedSource = sourceMark;
     const events = reachedEvents(cache.tasks, this.now(), config);
     const fire = [];
-    let changed = false;
     for (const event of events) {
       if (this.isAnnounced(event.key)) continue;
       if (!learn && event.fresh && fire.length >= MAX_EVENTS_PER_CHECK) continue;
@@ -873,32 +924,37 @@ export class App {
       changed = true;
       if (!learn && event.fresh) fire.push(event);
     }
-    if (changed) this.save();
+    if (!changed) return;
+    const saved = await this.save();
     if (!fire.length) return;
-    const gen = this.generation;
-    this.eventJob = this.eventJob.then(async () => {
-      for (const event of fire) {
-        if (!this.running || gen !== this.generation) return;
-        const data = eventData(event.task, {
-          timeZone: config.timeZone,
-          provider: PROVIDERS[config.provider].name,
-        });
-        let timer;
-        const late = new Promise((resolve) => {
-          timer = this.timers.setTimeout(() => resolve('timeout'), STATUS_TIMEOUT);
-        });
-        try {
-          const sent = Promise.resolve(this.gladys.publishSceneEvent(event.trigger, data));
-          sent.catch(() => {});
-          if ((await Promise.race([sent.then(() => 'ok'), late])) !== 'ok')
-            this.logger.warn(`Scene event ${event.trigger} not acknowledged in time`);
-        } catch (err) {
-          this.logger.warn(`Scene event ${event.trigger} not published: ${err?.message ?? err}`);
-        } finally {
-          this.timers.clearTimeout(timer);
-        }
+    if (!saved) return this.unfired(fire.length);
+    for (const event of fire) {
+      if (!this.running || gen !== this.generation) return;
+      const data = eventData(event.task, {
+        timeZone: config.timeZone,
+        provider: PROVIDERS[config.provider].name,
+      });
+      let timer;
+      const late = new Promise((resolve) => {
+        timer = this.timers.setTimeout(() => resolve('timeout'), STATUS_TIMEOUT);
+      });
+      try {
+        const sent = Promise.resolve(this.gladys.publishSceneEvent(event.trigger, data));
+        sent.catch(() => {});
+        if ((await Promise.race([sent.then(() => 'ok'), late])) !== 'ok')
+          this.logger.warn(`Scene event ${event.trigger} not acknowledged in time`);
+      } catch (err) {
+        this.logger.warn(`Scene event ${event.trigger} not published: ${err?.message ?? err}`);
+      } finally {
+        this.timers.clearTimeout(timer);
       }
-    });
+    }
+  }
+
+  unfired(count) {
+    this.logger.warn(
+      `${count} scene event(s) not fired: /data could not keep them (a restart would fire them again)`,
+    );
   }
 
   // --- Creation ---------------------------------------------------------------------------
@@ -951,7 +1007,11 @@ export class App {
     // when the save failed, as they are now, just before the request.
     this.release(entry);
     late = this.blocked({ deadline: deadline + SEND_MARGIN, gen, unsaved: !saved });
-    if (late) return { ok: false, sent: 'no', code: late };
+    if (late) {
+      // Refused after all: /data no longer counts it either.
+      await this.save();
+      return { ok: false, sent: 'no', code: late };
+    }
     entry.spare = !saved;
     this.creations.push(entry);
     const config = this.config;

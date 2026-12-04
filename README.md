@@ -12,10 +12,12 @@ its token and target read), with a personal token.
 - One device with two counters: tasks due today, tasks overdue (read every 5 minutes by default,
   2 to 60, a restart included).
 - Two scene triggers: "Task due" (its due time, or a set hour for a day without a time) and "Task
-  overdue" (its due time passed, or the midnight after its due day), each once per task and due.
+  overdue" (its due time passed, or the midnight after its due day), each once per task and due
+  (written to `/data` before it fires: none while `/data` cannot be written).
 - One scene action, "Create a task", in the configured target only, with a cap per rolling 24 hours
   (1 to 100, 10 by default) kept across a restart while `/data` reads and writes (otherwise 2 per
-  24 hours at most); a creation without confirmation is not tried again.
+  24 hours at most, counted in memory: each restart gives them back); a creation without
+  confirmation is not tried again.
 - One button, "Test the account" (one request to the account, no reading).
 - One request at a time; a pause after a 429 or a 5xx; a token refused (401 on the tasks, confirmed
   by a 401 of the account) is not used again until it changes or the button accepts it.

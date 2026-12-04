@@ -44,8 +44,8 @@
   {
     "name": "refusal without confirmation",
     "file": "src/app.js",
-    "from": "return err.code === 'refused' ? 'refused' : undefined;",
-    "to": "return 'refused';"
+    "from": "      if (err.code === 'refused') return 'refused';",
+    "to": "      return 'refused';"
   },
   {
     "name": "a new token keeps the refusal",
@@ -98,8 +98,8 @@
   {
     "name": "stale events fired",
     "file": "src/tasks.js",
-    "from": "fresh: wall - at <= MAX_EVENT_AGE,",
-    "to": "fresh: true,"
+    "from": "fresh: wall - at <= MAX_EVENT_AGE && !late(at),",
+    "to": "fresh: !late(at),"
   },
   {
     "name": "no baseline at first reading",
@@ -148,5 +148,119 @@
     "file": "src/app.js",
     "from": "const good = typeof item?.wall === 'number' && Number.isFinite(item.wall);",
     "to": "const good = typeof item?.wall === 'number' && Number.isFinite(item.wall);\n      if (!good) continue;"
+  },
+  {
+    "name": "ClickUp: day-only read from the invented due_date_time",
+    "file": "src/providers.js",
+    "from": "const dayOnly = at === zonedToInstant(date, '04:00', timeZone);",
+    "to": "const dayOnly = raw.due_date_time === false;"
+  },
+  {
+    "name": "events: published although /data did not keep them",
+    "file": "src/app.js",
+    "from": "    if (!saved) return this.unfired(fire.length);\n",
+    "to": ""
+  },
+  {
+    "name": "events: not saved at the minute they fire",
+    "file": "src/app.js",
+    "from": "    if (!changed) return;\n    const saved = await this.save();",
+    "to": "    if (!changed) return;\n    const saved = true;"
+  },
+  {
+    "name": "cap: a creation refused after its save left in /data",
+    "file": "src/app.js",
+    "from": "      await this.save();\n      return { ok: false, sent: 'no', code: late };",
+    "to": "      return { ok: false, sent: 'no', code: late };"
+  },
+  {
+    "name": "a 429/5xx of the account does not pause",
+    "file": "src/app.js",
+    "from": "      await this.onFailure(err, config, deadline);\n      return undefined;",
+    "to": "      return undefined;"
+  },
+  {
+    "name": "an unconfirmed 401 not spaced",
+    "file": "src/app.js",
+    "from": "        this.lastIssue = { code: 'read_failed', why: 'refused' };\n        this.spacing = Math.min(this.spacing * 2, 64);",
+    "to": "        this.lastIssue = { code: 'read_failed', why: 'refused' };"
+  },
+  {
+    "name": "stop() does not cut the reading in flight",
+    "file": "src/app.js",
+    "from": "      signal: write ? undefined : this.halt.signal,",
+    "to": "      signal: undefined,"
+  },
+  {
+    "name": "stop() waits for a save that hangs",
+    "file": "src/app.js",
+    "from": "      if (signal.aborted) onHalt();\n      else signal.addEventListener('abort', onHalt, { once: true });",
+    "to": ""
+  },
+  {
+    "name": "events of a task created after its own moment fired",
+    "file": "src/tasks.js",
+    "from": "const late = (at) => task.since !== undefined && at <= task.since;",
+    "to": "const late = () => false;"
+  },
+  {
+    "name": "a midnight that does not exist taken before the gap",
+    "file": "src/time.js",
+    "from": "  if (instant + offsetAt(instant, timeZone) === wall) return instant;",
+    "to": "  return instant;"
+  },
+  {
+    "name": "a token changed during the request marked refused",
+    "file": "src/app.js",
+    "from": "if (verdict === 'refused' && credentialsOf(config) === credentialsOf(this.config)) {",
+    "to": "if (verdict === 'refused') {"
+  },
+  {
+    "name": "events: more than 20 per check",
+    "file": "src/app.js",
+    "from": "      if (!learn && event.fresh && fire.length >= MAX_EVENTS_PER_CHECK) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "events: a restart learns again (stored target ignored)",
+    "file": "src/app.js",
+    "from": "const learn = this.knownSource !== source && this.storedSource !== sourceMark;",
+    "to": "const learn = this.knownSource !== source;"
+  },
+  {
+    "name": "request not bounded by the deadline of its job",
+    "file": "src/app.js",
+    "from": "timeout: Math.min(HTTP_TIMEOUT, left),",
+    "to": "timeout: HTTP_TIMEOUT,"
+  },
+  {
+    "name": "/data without creations taken as a count of zero",
+    "file": "src/app.js",
+    "from": "if (result.status === 'ok' && !Array.isArray(data.creations)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "creation sent with less than SEND_MARGIN left",
+    "file": "src/app.js",
+    "from": "    if (deadline - mono < SEND_MARGIN) return 'time';\n",
+    "to": ""
+  },
+  {
+    "name": "list request dated in UTC",
+    "file": "src/app.js",
+    "from": "const today = localParts(this.now(), config.timeZone).date;",
+    "to": "const today = new Date(this.now()).toISOString().slice(0, 10);"
+  },
+  {
+    "name": "announced events not bounded",
+    "file": "src/app.js",
+    "from": "this.announced.splice(0, this.announced.length - MAX_ANNOUNCED);",
+    "to": "void 0;"
+  },
+  {
+    "name": "time of the reading saved after its request",
+    "file": "src/app.js",
+    "from": "    this.lastAttemptWall = this.now();\n    await this.save();",
+    "to": "    this.lastAttemptWall = this.now();"
   }
 ]

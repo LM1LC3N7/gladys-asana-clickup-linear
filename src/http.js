@@ -166,6 +166,7 @@ export async function request(
     now = Date.now,
     timeout = HTTP_TIMEOUT,
     limit = MAX_ANSWER_BYTES,
+    signal: cut,
   },
 ) {
   const provider = PROVIDERS[config.provider];
@@ -176,7 +177,9 @@ export async function request(
     Authorization: authorization(config),
   };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const signal = AbortSignal.timeout(Math.max(1, Math.floor(timeout)));
+  const timer = AbortSignal.timeout(Math.max(1, Math.floor(timeout)));
+  // `cut`: stop() of the integration, for a reading.
+  const signal = cut ? AbortSignal.any([timer, cut]) : timer;
   let response;
   try {
     response = await fetchImpl(`${provider.base}${path}`, {

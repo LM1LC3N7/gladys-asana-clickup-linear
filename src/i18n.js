@@ -74,12 +74,12 @@ export const T = {
       fr: `Connecté (%P) : ${dueToday} tâche(s) du jour, ${overdue} en retard (lu à ${time}). ${cap} tâche(s) créée(s) par 24 heures au plus.`,
     }),
     data_unwritable: {
-      en: ' /data could not be written: until it is, 2 tasks per 24 hours at most are created.',
-      fr: " /data n'a pas pu être écrit : tant qu'il ne l'est pas, 2 tâches par 24 heures au plus sont créées.",
+      en: ' /data could not be written: until it is, no trigger fires, and 2 tasks per 24 hours at most are created (counted in memory only: each restart gives them back).',
+      fr: " /data n'a pas pu être écrit : tant qu'il ne l'est pas, aucun déclencheur ne part, et 2 tâches par 24 heures au plus sont créées (comptées en mémoire seulement : chaque redémarrage les rend).",
     },
     data_unreadable: {
-      en: ' /data is unreadable: until it is read, 2 tasks per 24 hours at most are created.',
-      fr: " /data est illisible : tant qu'il n'est pas lu, 2 tâches par 24 heures au plus sont créées.",
+      en: ' /data is unreadable: until it is read, no trigger fires, and 2 tasks per 24 hours at most are created (counted in memory only: each restart gives them back).',
+      fr: " /data est illisible : tant qu'il n'est pas lu, aucun déclencheur ne part, et 2 tâches par 24 heures au plus sont créées (comptées en mémoire seulement : chaque redémarrage les rend).",
     },
   },
 
