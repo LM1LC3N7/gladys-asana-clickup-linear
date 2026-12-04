@@ -1,177 +1,458 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "asana-clickup-linear",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial connector: Asana, ClickUp or Linear tasks due and overdue, and task creation.",
+    "fr": "Non officiel : tâches Asana, ClickUp ou Linear dues et en retard, et création de tâches."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-asana-clickup-linear:0.1.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-asana-clickup-linear/main/cover.png",
+  "categories": ["services"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Asana, ClickUp or Linear tasks",
+        "fr": "Tâches Asana, ClickUp ou Linear"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial connector, not affiliated with Asana, ClickUp or Linear. Choose ONE provider; its personal token and its target (an Asana project, a ClickUp list or a Linear team) are the only ones read. Every few minutes the open tasks of the target are read: a device with two counters (due today, overdue) and two scene triggers (task due, task overdue). A scene can create a task in that same target, capped per 24 hours.",
+        "fr": "Connecteur non officiel, sans lien avec Asana, ClickUp ou Linear. Choisissez UN fournisseur ; seuls son jeton personnel et sa cible (un projet Asana, une liste ClickUp ou une équipe Linear) sont lus. Toutes les quelques minutes, les tâches ouvertes de la cible sont lues : un appareil à deux compteurs (du jour, en retard) et deux déclencheurs de scène (tâche à échéance, tâche en retard). Une scène peut créer une tâche dans cette même cible, avec un plafond par 24 heures."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://app.asana.com/0/my-apps",
+          "label": {
+            "en": "Asana: personal access token",
+            "fr": "Asana : jeton d’accès personnel"
+          }
+        },
+        {
+          "url": "https://app.clickup.com/settings/apps",
+          "label": {
+            "en": "ClickUp: personal API token",
+            "fr": "ClickUp : jeton d’API personnel"
+          }
+        },
+        {
+          "url": "https://linear.app/settings/account/security",
+          "label": {
+            "en": "Linear: personal API key",
+            "fr": "Linear : clé d’API personnelle"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-asana-clickup-linear/blob/main/docs/fr.md",
+          "label": {
+            "en": "Guide (French)",
+            "fr": "Guide (français)"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-asana-clickup-linear/blob/main/docs/en.md",
+          "label": {
+            "en": "Guide (English)",
+            "fr": "Guide (anglais)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "provider",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "Provider",
+        "fr": "Fournisseur"
+      },
+      "description": {
+        "en": "One provider at a time: only its fields below are read.",
+        "fr": "Un seul fournisseur à la fois : seuls ses champs ci-dessous sont lus."
+      },
+      "required": true,
+      "default": "asana",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "asana",
+          "label": {
+            "en": "Asana",
+            "fr": "Asana"
+          }
+        },
+        {
+          "value": "clickup",
+          "label": {
+            "en": "ClickUp",
+            "fr": "ClickUp"
+          }
+        },
+        {
+          "value": "linear",
+          "label": {
+            "en": "Linear",
+            "fr": "Linear"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "asana_token",
+      "type": "secret",
+      "label": {
+        "en": "Asana personal access token",
+        "fr": "Jeton d’accès personnel Asana"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Asana: My apps > Personal access tokens. Kept by Gladys in its database, never shown again, sent only to Asana. Needed only when Asana is chosen.",
+        "fr": "Asana : Mes applications > Jetons d’accès personnels. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à Asana. Utile seulement si Asana est choisi."
+      },
+      "required": false
+    },
+    {
+      "key": "asana_project_gid",
+      "type": "string",
+      "label": {
+        "en": "Asana project gid",
+        "fr": "Gid du projet Asana"
+      },
+      "description": {
+        "en": "The digits after /project/ in the address of the project in Asana. Its tasks are read and the new tasks go there.",
+        "fr": "Les chiffres après /project/ dans l’adresse du projet dans Asana. Ses tâches sont lues et les nouvelles tâches y vont."
+      },
+      "placeholder": {
+        "en": "1201234567890123",
+        "fr": "1201234567890123"
+      },
+      "required": false
+    },
+    {
+      "key": "clickup_token",
+      "type": "secret",
+      "label": {
+        "en": "ClickUp personal API token",
+        "fr": "Jeton d’API personnel ClickUp"
+      },
+      "description": {
+        "en": "ClickUp: Settings > Apps > API Token. Kept by Gladys in its database, never shown again, sent only to ClickUp. Needed only when ClickUp is chosen.",
+        "fr": "ClickUp : Paramètres > Applications > Jeton d’API. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à ClickUp. Utile seulement si ClickUp est choisi."
+      },
+      "required": false
+    },
+    {
+      "key": "clickup_list_id",
+      "type": "string",
+      "label": {
+        "en": "ClickUp list id",
+        "fr": "Identifiant de la liste ClickUp"
+      },
+      "description": {
+        "en": "The digits after /li/ in the address of the list in ClickUp. Its tasks are read and the new tasks go there.",
+        "fr": "Les chiffres après /li/ dans l’adresse de la liste dans ClickUp. Ses tâches sont lues et les nouvelles tâches y vont."
+      },
+      "placeholder": {
+        "en": "901234567890",
+        "fr": "901234567890"
+      },
+      "required": false
+    },
+    {
+      "key": "linear_api_key",
+      "type": "secret",
+      "label": {
+        "en": "Linear personal API key",
+        "fr": "Clé d’API personnelle Linear"
+      },
+      "description": {
+        "en": "Linear: Settings > Security & access > Personal API keys. Kept by Gladys in its database, never shown again, sent only to Linear. Needed only when Linear is chosen.",
+        "fr": "Linear : Paramètres > Sécurité et accès > Clés d’API personnelles. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à Linear. Utile seulement si Linear est choisi."
+      },
+      "required": false
+    },
+    {
+      "key": "linear_team_id",
+      "type": "string",
+      "label": {
+        "en": "Linear team id",
+        "fr": "Identifiant de l’équipe Linear"
+      },
+      "description": {
+        "en": "The id (UUID) of the team: in Linear, Ctrl+K (Cmd+K) > \"Copy model UUID\" on the team page. Its open issues are read and the new issues go there.",
+        "fr": "L’identifiant (UUID) de l’équipe : dans Linear, Ctrl+K (Cmd+K) > « Copy model UUID » sur la page de l’équipe. Ses tickets ouverts sont lus et les nouveaux tickets y vont."
+      },
+      "placeholder": {
+        "en": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "fr": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+      },
+      "required": false
+    },
+    {
+      "key": "time_zone",
+      "type": "string",
+      "label": {
+        "en": "Time zone",
+        "fr": "Fuseau horaire"
+      },
+      "description": {
+        "en": "IANA name of your time zone: the days of the dues and the hour below are read in it.",
+        "fr": "Nom IANA de votre fuseau horaire : les jours d’échéance et l’heure ci-dessous y sont lus."
+      },
+      "placeholder": {
+        "en": "Europe/Paris",
+        "fr": "Europe/Paris"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "Europe/Paris"
+    },
+    {
+      "key": "due_hour",
+      "type": "number",
+      "label": {
+        "en": "Hour of \"task due\" for a day without a time",
+        "fr": "Heure de « tâche à échéance » pour un jour sans heure"
+      },
+      "description": {
+        "en": "A task due on a day without a time fires \"task due\" at this hour (0 to 23).",
+        "fr": "Une tâche due un jour sans heure déclenche « tâche à échéance » à cette heure (0 à 23)."
+      },
+      "required": false,
+      "default": 9,
+      "min": 0,
+      "max": 23
+    },
+    {
+      "key": "poll_minutes",
+      "type": "number",
+      "label": {
+        "en": "Reading interval (minutes)",
+        "fr": "Intervalle de lecture (minutes)"
+      },
+      "description": {
+        "en": "How often the tasks are read (2 to 60 minutes), a restart included.",
+        "fr": "Fréquence de lecture des tâches (2 à 60 minutes), redémarrage compris."
+      },
+      "required": false,
+      "default": 5,
+      "min": 2,
+      "max": 60
+    },
+    {
+      "key": "max_tasks_per_day",
+      "type": "number",
+      "label": {
+        "en": "Tasks created per 24 hours at most",
+        "fr": "Tâches créées par 24 heures au plus"
+      },
+      "description": {
+        "en": "Cap of the scene action, over a rolling 24 hours (1 to 100): past it, nothing is created.",
+        "fr": "Plafond de l’action de scène, sur 24 heures glissantes (1 à 100) : au-delà, rien n’est créé."
+      },
+      "required": false,
+      "default": 10,
+      "min": 1,
+      "max": 100
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "timeout_seconds": 60,
+      "label": {
+        "en": "Test the account",
+        "fr": "Tester le compte"
+      },
+      "description": {
+        "en": "Reads the account behind the token (one request) and shows the counters of the last reading. The tasks themselves are read at their interval.",
+        "fr": "Lit le compte derrière le jeton (une requête) et affiche les compteurs de la dernière lecture. Les tâches sont lues à leur intervalle."
+      }
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "task_due",
+      "label": {
+        "en": "Task due",
+        "fr": "Tâche à échéance"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "An open task of the target reached its due time; a task due on a day without a time fires at the hour set in the configuration. Once per task and due.",
+        "fr": "Une tâche ouverte de la cible atteint son heure d’échéance ; une tâche due un jour sans heure se déclenche à l’heure réglée dans la configuration. Une fois par tâche et échéance."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Task",
+            "fr": "Tâche"
+          }
+        },
+        {
+          "key": "due",
+          "type": "string",
+          "label": {
+            "en": "Due (date, and time when set)",
+            "fr": "Échéance (date, et heure si définie)"
+          }
+        },
+        {
+          "key": "all_day",
+          "type": "boolean",
+          "label": {
+            "en": "Day without a time",
+            "fr": "Jour sans heure"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link to the task",
+            "fr": "Lien vers la tâche"
+          }
+        },
+        {
+          "key": "provider",
+          "type": "string",
+          "label": {
+            "en": "Provider",
+            "fr": "Fournisseur"
+          }
+        }
+      ]
+    },
+    {
+      "key": "task_overdue",
+      "label": {
+        "en": "Task overdue",
+        "fr": "Tâche en retard"
+      },
+      "description": {
+        "en": "An open task of the target is now overdue: past its due time, or from the midnight after its due day. Once per task and due.",
+        "fr": "Une tâche ouverte de la cible est désormais en retard : après son heure d’échéance, ou dès le minuit qui suit son jour d’échéance. Une fois par tâche et échéance."
+      },
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Task",
+            "fr": "Tâche"
+          }
+        },
+        {
+          "key": "due",
+          "type": "string",
+          "label": {
+            "en": "Due (date, and time when set)",
+            "fr": "Échéance (date, et heure si définie)"
+          }
+        },
+        {
+          "key": "all_day",
+          "type": "boolean",
+          "label": {
+            "en": "Day without a time",
+            "fr": "Jour sans heure"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link to the task",
+            "fr": "Lien vers la tâche"
+          }
+        },
+        {
+          "key": "provider",
+          "type": "string",
+          "label": {
+            "en": "Provider",
+            "fr": "Fournisseur"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "create_task",
+      "label": {
+        "en": "Create a task",
+        "fr": "Créer une tâche"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Creates a task in the project, list or team of the configuration (never elsewhere), within the cap per 24 hours. A creation without confirmation is not tried again.",
+        "fr": "Crée une tâche dans le projet, la liste ou l’équipe de la configuration (jamais ailleurs), dans le plafond par 24 heures. Une création sans confirmation n’est pas refaite."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "name",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Task name",
+            "fr": "Nom de la tâche"
+          },
+          "placeholder": {
+            "en": "Water the plants",
+            "fr": "Arroser les plantes"
+          }
+        },
+        {
+          "key": "notes",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Notes (optional)",
+            "fr": "Notes (facultatif)"
+          }
+        },
+        {
+          "key": "due",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Due date: YYYY-MM-DD, or days from today (0 = today)",
+            "fr": "Échéance : AAAA-MM-JJ, ou jours à partir d’aujourd’hui (0 = aujourd’hui)"
+          },
+          "placeholder": {
+            "en": "1",
+            "fr": "1"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "id",
+          "type": "string",
+          "label": {
+            "en": "Task id",
+            "fr": "Identifiant de la tâche"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link to the task",
+            "fr": "Lien vers la tâche"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Task",
+            "fr": "Tâche"
+          }
         }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

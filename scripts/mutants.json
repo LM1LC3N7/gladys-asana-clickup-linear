@@ -1,0 +1,152 @@
+[
+  {
+    "name": "cap: window halved",
+    "file": "src/app.js",
+    "from": "mono - s.mono < CAP_WINDOW",
+    "to": "mono - s.mono < CAP_WINDOW / 2"
+  },
+  {
+    "name": "cap: a creation that may have been done given back",
+    "file": "src/app.js",
+    "from": "if (err.sent !== 'maybe') this.release(entry);",
+    "to": "this.release(entry);"
+  },
+  {
+    "name": "cap: a creation surely refused kept",
+    "file": "src/app.js",
+    "from": "if (err.sent !== 'maybe') this.release(entry);",
+    "to": ""
+  },
+  {
+    "name": "cap: check removed",
+    "file": "src/app.js",
+    "from": "if (this.used(mono) + 1 > config.maxPerDay) return 'cap';",
+    "to": ""
+  },
+  {
+    "name": "cap: future /data date dropped",
+    "file": "src/app.js",
+    "from": "const itemWall = good ? Math.min(item.wall, wall) : wall;\n      const age = wall - itemWall;\n      if (age >= CAP_WINDOW) continue;",
+    "to": "const itemWall = good ? item.wall : wall;\n      const age = wall - itemWall;\n      if (age < 0 || age >= CAP_WINDOW) continue;"
+  },
+  {
+    "name": "spare budget removed",
+    "file": "src/app.js",
+    "from": "if (this.unsafe(unsaved) && this.used(mono, true) + 1 > SPARE_CREATIONS) return 'data_unsafe';",
+    "to": ""
+  },
+  {
+    "name": "refusal ignored by a creation",
+    "file": "src/app.js",
+    "from": "if (this.isRefused(credentialsOf(config))) return 'refused';",
+    "to": ""
+  },
+  {
+    "name": "refusal without confirmation",
+    "file": "src/app.js",
+    "from": "return err.code === 'refused' ? 'refused' : undefined;",
+    "to": "return 'refused';"
+  },
+  {
+    "name": "a new token keeps the refusal",
+    "file": "src/app.js",
+    "from": "if (credsChanged && this.refusedMark) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "pause ignored by a creation",
+    "file": "src/app.js",
+    "from": "if (this.paused(mono)) return 'paused';",
+    "to": ""
+  },
+  {
+    "name": "pause not bounded below",
+    "file": "src/app.js",
+    "from": "Math.max(grow ? PAUSE_MIN : 1, ms)",
+    "to": "Math.max(1, ms)"
+  },
+  {
+    "name": "reading during a pause",
+    "file": "src/app.js",
+    "from": "if (this.paused(mono)) wait = Math.max(wait, this.pause.untilMono - mono + 1);",
+    "to": ""
+  },
+  {
+    "name": "restart does not wait the interval",
+    "file": "src/app.js",
+    "from": ": this.lastAttemptMono + this.interval() - mono;",
+    "to": ": 0;"
+  },
+  {
+    "name": "future last attempt accepted",
+    "file": "src/app.js",
+    "from": "Number.isFinite(attempt) && attempt <= wall",
+    "to": "Number.isFinite(attempt)"
+  },
+  {
+    "name": "429 taken as not done",
+    "file": "src/http.js",
+    "from": "const rateLimited = status === 429",
+    "to": "const rateLimited = false && status === 429"
+  },
+  {
+    "name": "unknown GraphQL error taken as not done",
+    "file": "src/http.js",
+    "from": "const sent = graph === 'graphql' ? unknown : 'no';",
+    "to": "const sent = 'no';"
+  },
+  {
+    "name": "stale events fired",
+    "file": "src/tasks.js",
+    "from": "fresh: wall - at <= MAX_EVENT_AGE,",
+    "to": "fresh: true,"
+  },
+  {
+    "name": "no baseline at first reading",
+    "file": "src/app.js",
+    "from": "const learn = this.knownSource !== source && this.storedSource !== sourceMark;",
+    "to": "const learn = false;"
+  },
+  {
+    "name": "events fired twice",
+    "file": "src/app.js",
+    "from": "if (this.isAnnounced(event.key)) continue;",
+    "to": ""
+  },
+  {
+    "name": "stale reading used",
+    "file": "src/app.js",
+    "from": "return age >= 0 && age <= limit ? c : undefined;",
+    "to": "return c;"
+  },
+  {
+    "name": "too many pages published",
+    "file": "src/app.js",
+    "from": "throw new ApiError('too_many');",
+    "to": "return [...tasks.values()];"
+  },
+  {
+    "name": "button not spaced",
+    "file": "src/app.js",
+    "from": "mono - this.lastButtonMono < BUTTON_SPACING",
+    "to": "false"
+  },
+  {
+    "name": "counter published to an absent device",
+    "file": "src/app.js",
+    "from": "if (!devices.some((d) => d?.external_id === ids.device)) return;",
+    "to": ""
+  },
+  {
+    "name": "counted after the save",
+    "file": "src/app.js",
+    "from": "    this.creations.push(entry);\n    const saved = await this.save();",
+    "to": "    const saved = await this.save();"
+  },
+  {
+    "name": "cap: junk /data entry dropped",
+    "file": "src/app.js",
+    "from": "const good = typeof item?.wall === 'number' && Number.isFinite(item.wall);",
+    "to": "const good = typeof item?.wall === 'number' && Number.isFinite(item.wall);\n      if (!good) continue;"
+  }
+]

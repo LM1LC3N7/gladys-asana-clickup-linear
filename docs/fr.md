@@ -1,67 +1,64 @@
-# Template de démonstration
+# Tâches Asana, ClickUp ou Linear
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Connecteur **non officiel**, sans lien avec Asana, ClickUp ni Linear. Jamais testé avec un vrai
+compte pour l'instant : il suit la documentation publique des trois API.
 
-## Ce que vous obtenez
+## Ce qu'il fait
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Vous choisissez UN fournisseur et UNE cible chez lui : un projet Asana, une liste ClickUp ou une
+équipe Linear.
+
+- **Un appareil « <Fournisseur> tasks »** à deux compteurs : les tâches ouvertes du jour, et les
+  tâches ouvertes en retard. Cliquez sur « Scanner » dans la page de l'intégration, puis ajoutez
+  l'appareil. Les tâches sont lues toutes les 5 minutes par défaut (2 à 60), redémarrage compris.
+- **Déclencheur « Tâche à échéance »** : une tâche ouverte atteint son heure d'échéance. Une tâche
+  due un jour sans heure se déclenche à l'heure réglée dans la configuration (9 par défaut).
+- **Déclencheur « Tâche en retard »** : une tâche ouverte a dépassé son heure d'échéance, ou son jour
+  d'échéance (dès le minuit suivant). Pour une tâche avec heure, les deux déclencheurs partent à
+  cette heure-là.
+- Chaque déclencheur part une fois par tâche et par échéance. Variables : `name`, `due`, `all_day`,
+  `url`, `provider`. Après l'installation ou un changement de cible, la première lecture apprend
+  seulement les tâches (rien ne part) ; un événement de plus de 2 heures (intégration arrêtée) ne
+  part pas.
+- **Action de scène « Créer une tâche »** : un nom (500 caractères au plus), des notes (facultatif,
+  5000 au plus), une échéance (facultatif : `AAAA-MM-JJ`, ou un nombre de jours à partir
+  d'aujourd'hui, de 0 à 365). La tâche va dans la cible de la configuration et nulle part ailleurs.
+  Sorties : `id`, `url`, `name`.
+- **Bouton « Tester le compte »** : une requête au compte derrière le jeton, et les compteurs de la
+  dernière lecture. Il ne lit pas les tâches.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. **Fournisseur** : Asana, ClickUp ou Linear. Seuls ses champs sont lus.
+2. **Jeton** : Asana, Mes applications > Jetons d'accès personnels ; ClickUp, Paramètres >
+   Applications > Jeton d'API ; Linear, Paramètres > Sécurité et accès > Clés d'API personnelles.
+   Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement au fournisseur choisi
+   (`app.asana.com`, `api.clickup.com` ou `api.linear.app`).
+3. **Cible** : Asana, les chiffres après `/project/` dans l'adresse du projet ; ClickUp, les chiffres
+   après `/li/` dans l'adresse de la liste ; Linear, l'UUID de l'équipe (Ctrl+K, « Copy model UUID »
+   sur la page de l'équipe).
+4. **Fuseau horaire** (nom IANA, `Europe/Paris` par défaut) : les jours d'échéance y sont lus.
+5. **Heure de « tâche à échéance »** pour un jour sans heure, **intervalle de lecture**, **tâches
+   créées par 24 heures au plus** (10 par défaut, de 1 à 100).
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Limites et sécurité
 
-## Actions
+- **Plafond** : les tâches créées sur 24 heures glissantes, gardées dans `/data` d'un redémarrage à
+  l'autre. Tant que `/data` ne peut être lu ou écrit, 2 tâches par 24 heures au plus.
+- **Pas de second essai** : une création sans réponse claire (délai dépassé, connexion coupée, 429,
+  5xx, réponse inattendue) a pu être faite : elle compte, et n'est pas refaite, pour ne jamais créer
+  deux tâches. Vérifiez la cible.
+- **Une requête à la fois** ; après un 429, l'intégration attend ce que le fournisseur demande (60 s
+  à 6 h), après un 5xx 60 s, doublées en cas de répétition.
+- **Jeton refusé** : un 401 sur les tâches confirmé par un 401 du compte arrête toute lecture et
+  création avec ce jeton, redémarrage compris, jusqu'à ce que vous en saisissiez un autre ou que
+  « Tester le compte » l'accepte. Un 401 sur les tâches alors que le compte répond signifie « pas
+  d'accès à la cible » : les lectures continuent, espacées (jusqu'à une heure).
+- Plus de 1000 tâches ouvertes avec échéance dans la cible : les compteurs ne sont pas publiés.
+- Le jeton n'est écrit ni dans les journaux, ni dans le statut, ni dans `/data`.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## Limites de débit
 
-## Scènes
-
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
-
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
-
-## Tableau de bord
-
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Asana : 150 requêtes par minute (domaine gratuit) ; ClickUp : 100 par minute et par jeton ; Linear :
+2 500 par heure. Une lecture coûte une requête par tranche de 100 tâches, toutes les 5 minutes par
+défaut.
