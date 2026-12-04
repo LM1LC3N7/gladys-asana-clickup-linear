@@ -80,3 +80,7 @@
   validator, Gladys core manifest validator), suite 20 times under
   `node:22-alpine` without a failure, 25 mutants all killed, `gi install`
   RUNNING in the sandbox, `npm audit --omit=dev` clean (ws 8.23.1).
+
+## Next patch
+
+- Review r2 minors (`_lots/lot28/reviews/asana-clickup-linear-r2.md`): m1, events learned during a write failure no longer fire while the process runs, even when /data comes back (a restart within 2 h fires them); m2, docs should tell to set the config time zone to the ClickUp account one (a day set from Auckland becomes the day before); m3, the scene anti-loop guard only works to the polling interval, bounded by the cap.
