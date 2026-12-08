@@ -1,6 +1,6 @@
 {
   "name": "gladys-asana-clickup-linear",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Asana, ClickUp or Linear for Gladys Assistant: tasks due and overdue as counters and scene triggers, task creation from scenes.",
   "type": "module",
