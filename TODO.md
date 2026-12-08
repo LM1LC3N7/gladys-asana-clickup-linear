@@ -20,6 +20,7 @@
 
 ## Decisions
 
+- 2026-12-08 — Logo: not found; three services in one module, so no single logo goes on the cover; trademark notice for the three owners added (not checked against their sites)
 - Version 0.1.0 set by hand (package.json, lock, manifest, `docker_image`)
   when leaving the template; the User-Agent reads package.json.
 - One module, three providers (lot 28 proposal, question 2): `provider` select

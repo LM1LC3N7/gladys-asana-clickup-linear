@@ -65,3 +65,5 @@ You choose ONE provider and ONE target in it: an Asana project, a ClickUp list o
 
 Asana: 150 requests per minute (free domain); ClickUp: 100 per minute per token; Linear: 2,500 per
 hour. One reading is one request per 100 tasks, every 5 minutes by default.
+
+Asana, ClickUp and Linear and their logos are trademarks of Asana, Inc., Mango Technologies, Inc. (ClickUp) and Linear Orbit, Inc. respectively. This integration is unofficial and is not affiliated with, endorsed or sponsored by Asana, Inc., Mango Technologies, Inc. or Linear Orbit, Inc.

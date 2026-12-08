@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Trademark notice of Asana, ClickUp and Linear in the README, the docs and THIRD_PARTY_NOTICES
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

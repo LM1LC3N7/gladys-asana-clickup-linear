@@ -25,3 +25,5 @@ say which service is called.
 ## Runtime dependency
 
 - `@gladysassistant/integration-sdk` (Apache-2.0), the Gladys SDK.
+
+Asana, ClickUp and Linear and their logos are trademarks of Asana, Inc., Mango Technologies, Inc. (ClickUp) and Linear Orbit, Inc. respectively. This integration is unofficial and is not affiliated with, endorsed or sponsored by Asana, Inc., Mango Technologies, Inc. or Linear Orbit, Inc.

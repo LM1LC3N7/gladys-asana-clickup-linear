@@ -40,3 +40,5 @@ node scripts/mutants.mjs # mutation check of the guards (use memcap)
 
 Requires Gladys 5.1.0 or later. Licence: Apache-2.0 (`LICENSE`); notices in
 `THIRD_PARTY_NOTICES.md`.
+
+Asana, ClickUp and Linear and their logos are trademarks of Asana, Inc., Mango Technologies, Inc. (ClickUp) and Linear Orbit, Inc. respectively. This integration is unofficial and is not affiliated with, endorsed or sponsored by Asana, Inc., Mango Technologies, Inc. or Linear Orbit, Inc.

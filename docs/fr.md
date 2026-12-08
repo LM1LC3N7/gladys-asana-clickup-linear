@@ -73,3 +73,5 @@ Vous choisissez UN fournisseur et UNE cible chez lui : un projet Asana, une list
 Asana : 150 requêtes par minute (domaine gratuit) ; ClickUp : 100 par minute et par jeton ; Linear :
 2 500 par heure. Une lecture coûte une requête par tranche de 100 tâches, toutes les 5 minutes par
 défaut.
+
+Asana, ClickUp et Linear et leurs logos sont des marques de Asana, Inc., Mango Technologies, Inc. (ClickUp) et Linear Orbit, Inc. respectivement. Cette intégration est non officielle, sans lien avec Asana, Inc., Mango Technologies, Inc. ni Linear Orbit, Inc., ni approuvée par elles.
